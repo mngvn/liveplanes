@@ -8,7 +8,6 @@ import {
   planeEmergency,
   planeHeight,
   planeTrend,
-  PLANE_PATH,
   relativeAge,
   titleCase,
 } from '../lib/planeInfo.ts';
@@ -18,6 +17,7 @@ import type { TrackPoint } from '../lib/planeTracker.ts';
 import { safeWebUrl } from '../lib/safeUrl.ts';
 import type { Units } from '../lib/units.ts';
 import { AltitudeProfile } from './AltitudeProfile.tsx';
+import { PlaneIcon } from './PlaneIcon.tsx';
 
 /**
  * The chosen aircraft: who it is, where it is going, what its instruments
@@ -247,9 +247,7 @@ function RouteLine({ origin, destination, plane, onAirport }: { origin: RouteAir
       <div className="route__track" aria-hidden="true">
         <span className="route__flown" style={{ width: `${progress * 100}%` }} />
         <span className="route__plane" style={{ left: `${progress * 100}%` }}>
-          <svg viewBox="0 0 40 40" width="18" height="18">
-            <path d={PLANE_PATH} fill="currentColor" transform="rotate(90 20 20)" />
-          </svg>
+          <PlaneIcon plane={plane} size={20} track={90} />
         </span>
       </div>
       {end(destination, 'To')}

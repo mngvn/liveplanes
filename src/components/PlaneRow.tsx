@@ -26,7 +26,7 @@ export function PlaneRow({
     <li>
       <button type="button" className="row" onClick={() => onSelect(plane)}>
         <span className={`row__icon band-${bandOf(plane, alarming)}`}>
-          <PlaneIcon plane={plane} size={22} />
+          <PlaneIcon plane={plane} size={24} />
         </span>
         <span className="row__main">
           <span className="row__title">{name}</span>

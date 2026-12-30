@@ -86,8 +86,8 @@ export const PALETTES: Record<'dark' | 'light', Palette> = {
     bands: ['#C98A00', '#E6AE00', '#FFD60A', '#FFF0A0'],
     parked: '#7D8799',
     casing: '#0B0E14',
-    airport: '#7FA6D6',
-    airportLabel: '#A9C3E6',
+    airport: '#6FB1FF',
+    airportLabel: '#BBDCFF',
     observer: '#3FE0A0',
   },
   light: {
@@ -116,8 +116,8 @@ export const PALETTES: Record<'dark' | 'light', Palette> = {
     bands: ['#B07F00', '#8F6500', '#6E4C00', '#4A3200'],
     parked: '#7A8395',
     casing: '#FFFFFF',
-    airport: '#2F5F9E',
-    airportLabel: '#2A5288',
+    airport: '#1F62C4',
+    airportLabel: '#17498F',
     observer: '#0B8F5E',
   },
 };

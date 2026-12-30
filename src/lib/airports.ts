@@ -8,7 +8,7 @@ import { distanceNm, type Point } from './geo.ts';
  * Built ahead of time by `scripts/build-airports.mjs` from two public-domain
  * sources: OurAirports for the world's medium and large airports, and the
  * FAA's own data for US public airports, their runways and frequencies.
- * Fetched after the map is up; the runways only when an airport is opened.
+ * Fetched after the map is up; the runways only once close enough to see one.
  */
 
 /** 0 a small field, 1 a regional airport, 2 a major one. */
@@ -197,6 +197,15 @@ interface FieldData {
 
 let fields: Promise<FieldData> | null = null;
 
+function loadFields(): Promise<FieldData> {
+  fields ??= getData<FieldData>('runways.json').catch((err: unknown) => {
+    // Asked again next time.
+    fields = null;
+    throw err;
+  });
+  return fields;
+}
+
 export function readField(row: FieldRow | undefined): AirportField | null {
   if (!row) return null;
   const frequencies: AirportField['frequencies'] = [];
@@ -218,14 +227,12 @@ export function useAirportField(code: string | null): { field: AirportField; cyc
   useEffect(() => {
     if (!code) return;
     let cancelled = false;
-    fields ??= getData<FieldData>('runways.json');
-    fields
+    loadFields()
       .then((data) => {
         const field = readField(data.airports[code]);
         if (!cancelled) setLoaded({ code, value: field ? { field, cycle: data.cycle } : null });
       })
       .catch(() => {
-        fields = null;
         if (!cancelled) setLoaded({ code, value: null });
       });
     return () => {
@@ -234,6 +241,36 @@ export function useAirportField(code: string | null): { field: AirportField; cyc
   }, [code]);
   if (!code) return null;
   return loaded?.code === code ? loaded.value : 'loading';
+}
+
+export interface RunwayLine {
+  size: AirportSize;
+  ends: [number, number][];
+}
+
+/** Every US runway as a line, once `wanted`: zoomed in far enough to see one. */
+export function useRunwayLines(airports: AirportIndex | null, wanted: boolean): RunwayLine[] | null {
+  const [lines, setLines] = useState<RunwayLine[] | null>(null);
+  useEffect(() => {
+    if (!airports || !wanted || lines) return;
+    let cancelled = false;
+    loadFields()
+      .then(({ airports: rows }) => {
+        if (cancelled) return;
+        setLines(
+          Object.entries(rows).flatMap(([code, { r }]) => {
+            const size = airports.get(code)?.size ?? 0;
+            return r.map(([, , , a, b]): RunwayLine => ({ size, ends: [[a[2], a[1]], [b[2], b[1]]] }));
+          }),
+        );
+      })
+      // The airports are still marked, and drawn in full closer in.
+      .catch((err) => console.error('liveplanes: runways did not load', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [airports, wanted, lines]);
+  return lines;
 }
 
 const SURFACES: Record<string, string> = {
