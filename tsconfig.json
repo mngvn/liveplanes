@@ -16,7 +16,8 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "useDefineForClassFields": true
+    "useDefineForClassFields": true,
+    "types": ["geojson"]
   },
   "include": ["src", "relay/*.ts", "vite.config.ts"]
 }
