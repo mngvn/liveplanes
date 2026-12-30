@@ -25,7 +25,9 @@ import { constants, createGzip, gzipSync } from 'node:zlib';
 import relay from './planes-worker.js';
 
 const port = Number(process.env.PORT) || 8787;
-const env = { ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS ?? '' };
+const env = Object.fromEntries(
+  ['ALLOWED_ORIGINS', 'FLYITALYADSB_KEY', 'ADSB_LOL_KEY'].map((name) => [name, (process.env[name] ?? '').trim()]),
+);
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const serveApp = existsSync(join(DIST, 'index.html'));

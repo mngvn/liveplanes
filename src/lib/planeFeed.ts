@@ -64,7 +64,11 @@ export function hasPlaneFeedOverride(): boolean {
  * commas, tried in turn.
  */
 export function planeFeedUrls(template: string): string[] {
-  return template.split(/[\s,]+/).filter(Boolean);
+  return template
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    // An address pasted after an "https://" that was already typed.
+    .map((url) => url.replace(/^(?:https?:\/\/)+(?=https?:\/\/)/i, ''));
 }
 
 /**

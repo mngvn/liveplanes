@@ -36,21 +36,21 @@ describe('the aircraft relay worker', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('access-control-allow-origin')).toBe('*');
     const body = await response.json();
-    expect(body.source).toBe('adsb.lol');
+    expect(body.source).toBe('adsb.fi');
     expect(readPlanes(body).planes[0].callsign).toBe('EDV5350');
     // …and the source survives reading, so the map can credit it.
-    expect(readPlanes(body).source).toBe('adsb.lol');
+    expect(readPlanes(body).source).toBe('adsb.fi');
     // The centre is rounded so one city's visitors share an answer.
-    expect(String(fetch.mock.calls[0][0])).toBe('https://api.adsb.lol/v2/point/44.95/-93.23/37');
+    expect(String(fetch.mock.calls[0][0])).toBe('https://opendata.adsb.fi/api/v2/lat/44.95/lon/-93.23/dist/37');
   });
 
   it('falls back to the second feed when the first is down', async () => {
     const fetch = vi.fn(async (url: string) =>
-      url.includes('adsb.lol') ? new Response('', { status: 503 }) : new Response(JSON.stringify(FEED), { status: 200 }),
+      url.includes('adsb.fi') ? new Response('', { status: 503 }) : new Response(JSON.stringify(FEED), { status: 200 }),
     );
     vi.stubGlobal('fetch', fetch);
     const body = await (await ask('/planes/44.95/-93.2/37')).json();
-    expect(body.source).toBe('adsb.fi');
+    expect(body.source).toBe('adsb.lol');
   });
 
   it('caps the radius', async () => {
@@ -125,7 +125,7 @@ describe('what the relay passes on', () => {
     vi.setSystemTime(1_791_140_622_000);
     const second = await (await ask('/planes/44.95/-93.2/37')).json();
     expect(fetch).toHaveBeenCalledTimes(1);
-    // adsb.lol keeps time in milliseconds: three seconds on.
+    // The feed keeps time in milliseconds: three seconds on.
     expect(second.now).toBe(FEED.now + 3000);
     // Past the five seconds, it asks again.
     vi.setSystemTime(1_791_140_625_500);
@@ -138,9 +138,9 @@ describe('finding one aircraft', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    ['/find/callsign/dal1554', 'https://api.adsb.lol/v2/callsign/DAL1554'],
-    ['/find/reg/G-XLEB', 'https://api.adsb.lol/v2/reg/G-XLEB'],
-    ['/find/hex/A095AA', 'https://api.adsb.lol/v2/hex/a095aa'],
+    ['/find/callsign/dal1554', 'https://opendata.adsb.fi/api/v2/callsign/DAL1554'],
+    ['/find/reg/G-XLEB', 'https://opendata.adsb.fi/api/v2/registration/G-XLEB'],
+    ['/find/hex/A095AA', 'https://opendata.adsb.fi/api/v2/hex/a095aa'],
   ])('%s', async (path, asked) => {
     const fetch = vi.fn(async (_url: string) => new Response(JSON.stringify(FEED), { status: 200 }));
     vi.stubGlobal('fetch', fetch);
@@ -266,7 +266,7 @@ describe('the relay as a stream', () => {
     const reader = response.body!.getReader();
     const [first] = await events(reader, 1);
     expect(readPlanes(first.data).planes[0].callsign).toBe('EDV5350');
-    expect(first.data.source).toBe('adsb.lol');
+    expect(first.data.source).toBe('adsb.fi');
     await vi.advanceTimersByTimeAsync(45_000);
     expect(await events(reader, 3)).toHaveLength(3);
     expect(fetch).toHaveBeenCalledTimes(4);
@@ -320,16 +320,81 @@ describe('the relay as a stream', () => {
 
   it('keeps to the feed that works rather than waiting on the one that does not', async () => {
     const fetch = vi.fn(async (url: string) =>
-      url.includes('adsb.lol') ? new Response('', { status: 503 }) : new Response(JSON.stringify(FEED), { status: 200 }),
+      url.includes('adsb.fi') ? new Response('', { status: 503 }) : new Response(JSON.stringify(FEED), { status: 200 }),
     );
     vi.stubGlobal('fetch', fetch);
     await ask('/planes/44.95/-93.2/37');
     await ask('/planes/41.88/-87.63/37');
-    expect(fetch.mock.calls.map((c) => (String(c[0]).includes('adsb.lol') ? 'lol' : 'fi'))).toEqual(['lol', 'fi', 'fi']);
+    expect(fetch.mock.calls.map((c) => (String(c[0]).includes('adsb.lol') ? 'lol' : 'fi'))).toEqual(['fi', 'lol', 'lol']);
   });
 
   it('is under the same origin rule as a poll', async () => {
     const env = { ALLOWED_ORIGINS: 'https://mngvn.github.io' };
     expect((await ask('/planes/44.95/-93.2/37?stream=1', { origin: 'https://elsewhere.example' }, env)).status).toBe(403);
+  });
+});
+
+describe('allowances', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+  const KEYS = { FLYITALYADSB_KEY: 'secret-1', ADSB_LOL_KEY: 'secret-2' };
+  type Init = { headers: Record<string, string> };
+
+  it('asks the feed it has a key for first, in kilometres, and sends each key only to its own feed', async () => {
+    const fetch = vi.fn(async (url: string, _init: Init) => (url.includes('adsb.lol') ? Response.json(FEED) : new Response('', { status: 500 })));
+    vi.stubGlobal('fetch', fetch);
+    expect((await (await ask('/planes/44.95/-93.2/100', {}, KEYS)).json()).source).toBe('adsb.lol');
+    expect(fetch.mock.calls.map(([url, init]) => [url, init.headers['x-api-key']])).toEqual([
+      ['https://api.flyitalyadsb.com/v2/lat/44.95/lon/-93.20/dist/185', 'secret-1'],
+      ['https://opendata.adsb.fi/api/v2/lat/44.95/lon/-93.20/dist/100', undefined],
+      ['https://api.adsb.lol/v2/point/44.95/-93.20/100', 'secret-2'],
+    ]);
+  });
+
+  it('takes "not found" from it to mean nobody by that name', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })));
+    const response = await ask('/find/callsign/DAL1', {}, KEYS);
+    expect(response.status).toBe(200);
+    expect((await response.json()).ac).toEqual([]);
+  });
+
+  it('says which key was refused, without repeating it', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 401 })));
+    const { error } = await (await ask('/planes/44.95/-93.2/37', {}, KEYS)).json();
+    expect(error).toContain('flyitalyadsb answered 401 (check FLYITALYADSB_KEY)');
+    expect(error).not.toContain('secret');
+  });
+
+  it('leaves alone a feed that is out for the day, and still tries the other', async () => {
+    vi.useFakeTimers({ now: 1_791_140_610_000 });
+    const out = { status: 429, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '25434' } };
+    const fetch = vi.fn(async (url: string) => (url.includes('adsb.lol') ? new Response('', out) : new Response('', { status: 503 })));
+    vi.stubGlobal('fetch', fetch);
+    const asked = () => fetch.mock.calls.filter(([url]) => url.includes('adsb.lol')).length;
+    await ask('/planes/44.95/-93.2/37');
+    expect(asked()).toBe(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    const { error } = await (await ask('/planes/44.95/-93.2/37')).json();
+    expect(error).toMatch(/adsb\.lol is out of requests, trying again in 14 min/);
+    expect(asked()).toBe(1);
+    await vi.advanceTimersByTimeAsync(15 * 60_000);
+    await ask('/planes/44.95/-93.2/37');
+    expect(asked()).toBe(2);
+  });
+
+  it('goes back to the better feed after a while on another', async () => {
+    vi.useFakeTimers({ now: 1_791_140_610_000 });
+    let up = false;
+    const fetch = vi.fn(async (url: string) => (url.includes('flyitaly') && !up ? new Response('', { status: 500 }) : Response.json(FEED)));
+    vi.stubGlobal('fetch', fetch);
+    const source = async () => (await (await ask('/planes/44.95/-93.2/37', {}, KEYS)).json()).source;
+    expect(await source()).toBe('adsb.fi');
+    up = true;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await source()).toBe('adsb.fi');
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(await source()).toBe('flyitalyadsb');
   });
 });

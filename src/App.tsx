@@ -443,6 +443,8 @@ function credit(source: string | null): string {
         ? 'Aircraft &copy; <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> (ODbL)'
         : source === 'adsb.fi'
           ? 'Aircraft from <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>'
-          : 'Aircraft from community ADS-B networks';
+          : source === 'flyitalyadsb'
+            ? 'Aircraft from <a href="https://flyitalyadsb.com" target="_blank" rel="noopener">FlyItalyADSB</a>'
+            : 'Aircraft from community ADS-B networks';
   return `${adsb} | Airports: <a href="https://ourairports.com" target="_blank" rel="noopener">OurAirports</a>, FAA`;
 }
