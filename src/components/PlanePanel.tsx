@@ -302,6 +302,7 @@ function squawkMeaning(code: string): string {
 function sourceName(source: string | null): string {
   if (source === 'demo') return 'the demo sky: this aircraft is simulated';
   if (source === 'adsb.lol') return 'adsb.lol, a community ADS-B network (ODbL)';
+  if (source === 'flyitalyadsb') return 'FlyItalyADSB, a community ADS-B network';
   return source ? `${source}, a community ADS-B network` : 'a community ADS-B network';
 }
 

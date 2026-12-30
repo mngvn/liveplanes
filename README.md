@@ -73,8 +73,8 @@ adsbdb.com (routes, airframes, photos)  →  browser
 public/data (airports, runways)         →  browser
 ```
 
-- `relay/` asks one feed and falls back to the other, spaces out its requests
-  so neither turns it away, and shares each answer between everyone looking at
+- `relay/` asks one feed and falls back to the others, spaces out its requests
+  so none turns it away, and shares each answer between everyone looking at
   the same area.
 - `src/lib/` is the working part, with no React in it beyond a few hooks. The
   tracker moves each aircraft along its last known track between updates.
@@ -96,7 +96,7 @@ Things worth knowing:
 
 | | |
 | --- | --- |
-| Aircraft positions | [adsb.lol](https://adsb.lol) (ODbL), [adsb.fi](https://adsb.fi) (personal, non-commercial use) |
+| Aircraft positions | [adsb.lol](https://adsb.lol) (ODbL), [adsb.fi](https://adsb.fi) (personal, non-commercial use), [FlyItalyADSB](https://flyitalyadsb.com) (with a key) |
 | Routes, airframes, photos | [adsbdb](https://www.adsbdb.com), [airport-data.com](https://airport-data.com) |
 | Airports | [OurAirports](https://ourairports.com) (public domain) |
 | Airport weather | [aviationweather.gov](https://aviationweather.gov), US National Weather Service |

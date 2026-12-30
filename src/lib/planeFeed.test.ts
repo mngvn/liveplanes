@@ -10,6 +10,13 @@ const answer = (source: string) =>
   });
 
 describe('planeFeedUrls', () => {
+  it('forgives an address pasted after an https:// that was already there', () => {
+    expect(planeFeedUrls('https://https://a.example/planes/{lat}/{lon}/{radius} http://localhost:8787/x')).toEqual([
+      'https://a.example/planes/{lat}/{lon}/{radius}',
+      'http://localhost:8787/x',
+    ]);
+  });
+
   it('reads one relay, or several separated by spaces or commas', () => {
     expect(planeFeedUrls('https://a.example/planes/{lat}/{lon}/{radius}')).toHaveLength(1);
     expect(planeFeedUrls(' https://a.example/x , https://b.example/y\nhttps://c.example/z ')).toEqual([
