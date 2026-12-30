@@ -1,0 +1,79 @@
+# Checks every push, and publishes the app to GitHub Pages from the default
+# branch.
+#
+# One-time setup:
+#   1. Settings → Pages → Source: "GitHub Actions". Creating the Pages site
+#      needs repository admin, which the workflow token does not have.
+#   2. Settings → Secrets and variables → Actions → Variables: PLANES_URL, the
+#      address of an aircraft relay (see relay/README.md).
+name: pages
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Newer pushes to the same branch replace the run before them.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check types
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build the app
+        env:
+          # A github.io project site is served from "/<repo>/". For a custom
+          # domain, set the variable BASE_PATH to "/".
+          VITE_BASE: ${{ vars.BASE_PATH || format('/{0}/', github.event.repository.name) }}
+          # Unset, the site offers its simulated sky and says what is missing.
+          VITE_PLANES_URL: ${{ vars.PLANES_URL }}
+        run: npm run build
+
+      - name: Say so when there is no relay
+        if: vars.PLANES_URL == '' && github.ref_name == github.event.repository.default_branch
+        run: echo "::warning title=No aircraft relay::The variable PLANES_URL is not set, so the published site has no live aircraft. See relay/README.md."
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+      - name: Explain a failure
+        if: failure()
+        run: |
+          echo "::error title=Could not publish::If GitHub Pages is not enabled yet, choose Settings → Pages → Source: GitHub Actions, then re-run this workflow."
