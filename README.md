@@ -13,6 +13,9 @@ world, and shows every aircraft the community ADS-B networks can hear.
   type or airline), filters for airlines, cargo, private, helicopters and
   military, and sorting. A flight that is not in view can be searched for
   worldwide.
+- **The map.** Each aircraft is drawn as what it is: widebody, four-engine jet,
+  regional or business jet, turboprop, light aircraft, helicopter, fighter,
+  glider. Airports are lit up, with their runways and grounds outlined.
 - **An aircraft.** Where it is going and how long it has left, its altitude,
   speeds, climb, wind, autopilot altitude and altimeter setting, a chart of its
   altitude since you started watching, and the airframe's type, age, operator

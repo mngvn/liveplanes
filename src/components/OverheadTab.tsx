@@ -81,7 +81,7 @@ export function OverheadTab({
             <g key={plane.id} className={`dome__plane band-${bandOf(plane, isAlarming(plane))}`} transform={`translate(${x - 11} ${y - 11})`} onClick={() => onSelect(plane)}>
               <title>{`${flightName(plane).title}: ${whereToLook(elevation, compassWord(bearing))}`}</title>
               <rect width="22" height="22" fill="transparent" />
-              <PlaneIcon plane={plane} size={22} />
+              <PlaneIcon plane={plane} size={24} />
             </g>
           );
         })}

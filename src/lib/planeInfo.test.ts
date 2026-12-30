@@ -36,6 +36,10 @@ describe('planeShape', () => {
     expect(planeShape({ typeCode: 'B738' })).toBe('jet');
     expect(planeShape({})).toBe('jet');
   });
+  it('does not take a Hawker or an MD-11 for a helicopter', () => {
+    expect(planeShape({ category: 'A2', typeCode: 'H25B' })).toBe('jet');
+    expect(planeShape({ category: 'A5', typeCode: 'MD11' })).toBe('jet');
+  });
 });
 
 describe('describing a flight', () => {

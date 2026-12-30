@@ -1,13 +1,14 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import type { Airport, AirportField, AirportIndex } from '../lib/airports.ts';
+import type { Airport, AirportField, AirportIndex, RunwayLine } from '../lib/airports.ts';
 import { greatCircle, type Point } from '../lib/geo.ts';
 import { PALETTES } from '../lib/palette.ts';
 import type { Bound } from '../lib/planeBound.ts';
-import { altitudeBand, bandOf, isAlarming, planeHeight, planeLabel, planeShape, planeTrend, TREND_MARKS } from '../lib/planeInfo.ts';
+import { altitudeBand, bandOf, isAlarming, planeHeight, planeLabel, planeTrend, TREND_MARKS } from '../lib/planeInfo.ts';
 import { deadReckon, type Bounds, type Plane, type PlaneArea } from '../lib/planes.ts';
 import type { PlaneTracker, TrackedPlane } from '../lib/planeTracker.ts';
+import { planeSilhouette, SILHOUETTES } from '../lib/silhouettes.ts';
 import type { Units } from '../lib/units.ts';
 import { quietAttribution, ATTRIBUTION_SHOW_MS, type AttributionState, type QuietAttribution } from './attribution.ts';
 import { isDarkMap, styleFor, type BasemapId } from './basemaps.ts';
@@ -44,6 +45,8 @@ interface SkyMapProps {
   bound: Bound | null;
   following: boolean;
   airports: AirportIndex | null;
+  /** Every runway known, to draw airfields before the basemap has them. */
+  runwayLines: RunwayLine[] | null;
   airport: Airport | null;
   field: AirportField | null;
   /** Runway ends in use at the chosen airport, for their centrelines. */
@@ -90,9 +93,6 @@ const line = (coordinates: [number, number][], properties: GeoJSON.GeoJsonProper
   geometry: { type: 'LineString', coordinates },
   properties,
 });
-
-/** How much bigger or smaller than usual to draw it, by its wake category. */
-const SIZES: Record<string, number> = { A1: 0.72, A2: 0.8, A4: 1.05, A5: 1.2, A7: 0.85, B1: 0.72, B4: 0.6, B6: 0.55 };
 
 /**
  * The map, and everything drawn on it.
@@ -227,11 +227,12 @@ export function SkyMap(props: SkyMapProps) {
       const draw = (plane: Plane, at: Point, track: number, stale: boolean) => {
         const isChosen = plane.id === selectedId || plane.id === hovered.current;
         const trend = planeTrend(plane);
+        const shape = planeSilhouette(plane);
         features.push(
           point(at, {
             id: plane.id,
-            shape: planeShape(plane),
-            size: SIZES[plane.category ?? ''] ?? 0.92,
+            shape,
+            size: SILHOUETTES[shape].size,
             band: bandOf(plane, isAlarming(plane)),
             track,
             altitude: plane.altitude ?? 0,
@@ -338,6 +339,11 @@ export function SkyMap(props: SkyMapProps) {
       (airports?.all ?? []).map((a) => point(a, { icao: a.code, code: a.short, size: a.size, chosen: a.code === chosenCode })),
     );
   }, [airports, chosenCode]);
+
+  const { runwayLines } = props;
+  useEffect(() => {
+    if (runwayLines) put('airfields', runwayLines.map(({ size, ends }) => line(ends, { size })));
+  }, [runwayLines]);
 
   const { field, inUse } = props;
   const finals = inUse.join(' ');

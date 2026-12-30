@@ -16,7 +16,7 @@ export type BasemapId = 'streets' | 'satellite';
 const OPENFREEMAP_TILES = 'https://tiles.openfreemap.org/planet';
 
 /** The vector tiles' source id, in both styles. */
-const VECTOR_SOURCE_ID = 'liveplanes-vector';
+export const VECTOR_SOURCE_ID = 'liveplanes-vector';
 
 /**
  * Esri's World Imagery, the standard keyless aerial basemap.

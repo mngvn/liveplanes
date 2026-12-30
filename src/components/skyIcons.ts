@@ -1,4 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
+import { SILHOUETTES } from '../lib/silhouettes.ts';
 
 /**
  * Aircraft artwork, generated at runtime.
@@ -12,7 +13,7 @@ import type * as maplibregl from 'maplibre-gl';
  * track.
  */
 
-/** Marker artwork is drawn at this nominal CSS size; `icon-size` scales it. */
+/** The silhouettes' own box, in CSS pixels; `icon-size` scales it. */
 const ICON_SIZE = 40;
 /** Supersampled so the distance field has sub-pixel accuracy. */
 const PIXEL_RATIO = 2;
@@ -32,13 +33,6 @@ const SPREAD = 7;
  */
 const CUTOFF = 0.25;
 
-interface Box {
-  width: number;
-  height: number;
-}
-
-type Draw = (ctx: CanvasRenderingContext2D, box: Box) => void;
-
 interface SdfImage {
   width: number;
   height: number;
@@ -53,9 +47,9 @@ interface SdfImage {
  * of the edge has a value that is not simply "fully inside" or "fully
  * outside", so that is the only band worth computing.
  */
-function makeSdf(draw: Draw, box: Box = { width: ICON_SIZE, height: ICON_SIZE }): SdfImage {
-  const w = Math.round(box.width * PIXEL_RATIO);
-  const h = Math.round(box.height * PIXEL_RATIO);
+function makeSdf(path: string): SdfImage {
+  const w = ICON_SIZE * PIXEL_RATIO;
+  const h = w;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -65,7 +59,7 @@ function makeSdf(draw: Draw, box: Box = { width: ICON_SIZE, height: ICON_SIZE })
 
   ctx.scale(PIXEL_RATIO, PIXEL_RATIO);
   ctx.fillStyle = '#fff';
-  draw(ctx, box);
+  ctx.fill(new Path2D(path));
 
   const pixels = ctx.getImageData(0, 0, w, h).data;
   const inside = new Uint8Array(w * h);
@@ -121,69 +115,9 @@ function makeSdf(draw: Draw, box: Box = { width: ICON_SIZE, height: ICON_SIZE })
   return { width: w, height: h, data };
 }
 
-/** An airliner or business jet: swept wings, tailplane. */
-const drawJet: Draw = (ctx, { width: size }) => {
-  const u = size / 40;
-  ctx.beginPath();
-  ctx.roundRect(18.5 * u, 4.5 * u, 3 * u, 30 * u, 1.5 * u);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(20 * u, 14.5 * u);
-  ctx.lineTo(35 * u, 23 * u);
-  ctx.lineTo(35 * u, 25.6 * u);
-  ctx.lineTo(20 * u, 21.6 * u);
-  ctx.lineTo(5 * u, 25.6 * u);
-  ctx.lineTo(5 * u, 23 * u);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(20 * u, 29 * u);
-  ctx.lineTo(26.5 * u, 33.2 * u);
-  ctx.lineTo(26.5 * u, 35.2 * u);
-  ctx.lineTo(20 * u, 33.6 * u);
-  ctx.lineTo(13.5 * u, 35.2 * u);
-  ctx.lineTo(13.5 * u, 33.2 * u);
-  ctx.closePath();
-  ctx.fill();
-};
-
-/** A light aircraft or glider: straight wings, the silhouette of a Cessna. */
-const drawLightPlane: Draw = (ctx, { width: size }) => {
-  const u = size / 40;
-  ctx.beginPath();
-  ctx.roundRect(18.6 * u, 7 * u, 2.8 * u, 26 * u, 1.4 * u);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(6 * u, 14 * u, 28 * u, 3.6 * u, 1.2 * u);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(14 * u, 29.4 * u, 12 * u, 2.6 * u, 1 * u);
-  ctx.fill();
-};
-
-/** A helicopter: cabin, tail boom, and the rotor as a crossed pair of blades. */
-const drawHelicopter: Draw = (ctx, { width: size }) => {
-  const u = size / 40;
-  ctx.beginPath();
-  ctx.ellipse(20 * u, 18 * u, 4.2 * u, 6.2 * u, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(19.1 * u, 22 * u, 1.8 * u, 12 * u);
-  ctx.fillRect(16.4 * u, 32.6 * u, 7.2 * u, 1.8 * u);
-  ctx.lineWidth = 1.8 * u;
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#fff';
-  ctx.beginPath();
-  ctx.moveTo(8 * u, 6 * u);
-  ctx.lineTo(32 * u, 30 * u);
-  ctx.moveTo(32 * u, 6 * u);
-  ctx.lineTo(8 * u, 30 * u);
-  ctx.stroke();
-};
-
-/** Named by `PlaneShape`, so a feature's own shape picks its image. */
+/** Named by `Silhouette`, so a feature's own shape picks its image. */
 export function addSkyIcons(map: maplibregl.Map): void {
-  const draw = { jet: drawJet, light: drawLightPlane, heli: drawHelicopter };
-  for (const [name, shape] of Object.entries(draw)) {
-    if (!map.hasImage(name)) map.addImage(name, makeSdf(shape), { sdf: true, pixelRatio: PIXEL_RATIO });
+  for (const [name, { path }] of Object.entries(SILHOUETTES)) {
+    if (!map.hasImage(name)) map.addImage(name, makeSdf(path), { sdf: true, pixelRatio: PIXEL_RATIO });
   }
 }

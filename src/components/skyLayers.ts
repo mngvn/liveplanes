@@ -1,15 +1,20 @@
 import type * as maplibregl from 'maplibre-gl';
 import type { Palette } from '../lib/palette.ts';
+import { VECTOR_SOURCE_ID } from './basemaps.ts';
 
 /** The sources and layers this app draws over the basemap. */
 
-export const SOURCES = ['coverage', 'runways', 'airports', 'plane-trail', 'plane-ahead', 'plane-ahead-end', 'observer', 'planes'] as const;
+export const SOURCES = ['coverage', 'airfields', 'runways', 'airports', 'plane-trail', 'plane-ahead', 'plane-ahead-end', 'observer', 'planes'] as const;
 export type SourceId = (typeof SOURCES)[number];
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 /** Parked and taxiing aircraft are drawn once the airfield itself is big enough to see. */
 export const GROUND_FROM_ZOOM = 10.5;
+/** Runways are a few pixels long from here. */
+export const RUNWAYS_FROM_ZOOM = 7.5;
+/** The basemap's own airfields, worldwide and in full, start here. */
+const AIRFIELDS_FROM_ZOOM = 10;
 
 type Expression = maplibregl.ExpressionSpecification;
 
@@ -30,9 +35,55 @@ const BOLD = ['Noto Sans Bold'];
 
 export function addSkyLayers(map: maplibregl.Map, p: Palette, labels: boolean): void {
   for (const id of SOURCES) if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data: EMPTY });
-  const add = (layer: maplibregl.LayerSpecification) => {
-    if (!map.getLayer(layer.id)) map.addLayer(layer);
+  const add = (layer: maplibregl.LayerSpecification, before?: string) => {
+    if (!map.getLayer(layer.id)) map.addLayer(layer, before);
   };
+
+  // Every airfield, under the basemap's labels: its grounds outlined and its
+  // runways lit, whether or not anyone has chosen it.
+  const underLabels = map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id;
+  const grounds = {
+    source: VECTOR_SOURCE_ID,
+    'source-layer': 'aeroway',
+    minzoom: AIRFIELDS_FROM_ZOOM,
+    filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['==', ['get', 'class'], 'aerodrome']] as maplibregl.FilterSpecification,
+  };
+  add({ id: 'airfield-grounds', type: 'fill', ...grounds, paint: { 'fill-color': p.airport, 'fill-opacity': 0.13 } }, underLabels);
+  add(
+    {
+      id: 'airfield-outline',
+      type: 'line',
+      ...grounds,
+      layout: { 'line-join': 'round' },
+      paint: { 'line-color': p.airport, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 14, 2.4], 'line-opacity': 0.85 },
+    },
+    underLabels,
+  );
+  const runwayWidth: Expression = ['interpolate', ['exponential', 1.6], ['zoom'], 8, 1.6, 12, 3.6, 16, 14];
+  add(
+    {
+      id: 'airfield-runway',
+      type: 'line',
+      source: VECTOR_SOURCE_ID,
+      'source-layer': 'aeroway',
+      minzoom: AIRFIELDS_FROM_ZOOM,
+      filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'class'], 'runway']],
+      paint: { 'line-color': p.airport, 'line-width': runwayWidth, 'line-opacity': 0.6 },
+    },
+    underLabels,
+  );
+  add(
+    {
+      id: 'airfield-runway-far',
+      type: 'line',
+      source: 'airfields',
+      minzoom: RUNWAYS_FROM_ZOOM,
+      maxzoom: AIRFIELDS_FROM_ZOOM,
+      filter: ['>=', ['zoom'], ['match', ['get', 'size'], [1, 2], RUNWAYS_FROM_ZOOM, 9]] as unknown as maplibregl.FilterSpecification,
+      paint: { 'line-color': p.airport, 'line-width': runwayWidth, 'line-opacity': 0.8 },
+    },
+    underLabels,
+  );
 
   // How far the feed can see, when the map shows further.
   add({
@@ -79,6 +130,23 @@ export function addSkyLayers(map: maplibregl.Map, p: Palette, labels: boolean): 
     ['zoom'],
     ['match', ['get', 'size'], 2, 4, 1, 7, 9],
   ] as unknown as maplibregl.FilterSpecification;
+  const radius = (big: number, middling: number, small: number): Expression => ['match', ['get', 'size'], 2, big, 1, middling, small];
+  // A soft light around it, which is what finds the eye from far out.
+  add({
+    id: 'airports-glow',
+    type: 'circle',
+    source: 'airports',
+    minzoom: 4,
+    maxzoom: 13,
+    filter: airportFilter,
+    paint: {
+      'circle-color': p.airport,
+      'circle-blur': 0.9,
+      'circle-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.25, 8, 0.45, 11, 0.35, 13, 0],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, radius(6, 0, 0), 9, radius(20, 12, 8), 13, radius(34, 20, 12)],
+    },
+  });
+  // Solid from far out; a ring once the runways under it can be seen.
   add({
     id: 'airports-dot',
     type: 'circle',
@@ -86,10 +154,11 @@ export function addSkyLayers(map: maplibregl.Map, p: Palette, labels: boolean): 
     minzoom: 4,
     filter: airportFilter,
     paint: {
-      'circle-color': p.halo,
-      'circle-stroke-color': p.airport,
-      'circle-stroke-width': ['case', ['get', 'chosen'], 3, 1.6],
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2, 9, ['match', ['get', 'size'], 2, 4.5, 1, 3.6, 2.8], 13, 5.5],
+      'circle-color': ['case', ['get', 'chosen'], p.halo, p.airport],
+      'circle-opacity': ['interpolate', ['linear'], ['zoom'], 9, 1, 11, 0],
+      'circle-stroke-color': ['case', ['get', 'chosen'], p.airportLabel, p.airport],
+      'circle-stroke-width': ['case', ['get', 'chosen'], 3.5, 1.8],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, radius(2.4, 1, 1), 9, radius(4, 3.2, 2.4), 13, 6],
     },
   });
   add({
@@ -101,13 +170,13 @@ export function addSkyLayers(map: maplibregl.Map, p: Palette, labels: boolean): 
     layout: {
       'text-field': ['get', 'code'],
       'text-font': BOLD,
-      'text-size': ['match', ['get', 'size'], 2, 12, 10.5],
+      'text-size': ['match', ['get', 'size'], 2, 14, 1, 12, 11],
       'text-anchor': 'top',
-      'text-offset': [0, 0.5],
+      'text-offset': [0, 0.6],
       'text-letter-spacing': 0.06,
       'symbol-sort-key': ['-', 3, ['get', 'size']],
     },
-    paint: { 'text-color': p.airportLabel, 'text-halo-color': p.halo, 'text-halo-width': 1.4 },
+    paint: { 'text-color': p.airportLabel, 'text-halo-color': p.halo, 'text-halo-width': 1.8 },
   });
 
   // Where the chosen plane has been, coloured by how high it was…
@@ -175,10 +244,10 @@ export function addSkyLayers(map: maplibregl.Map, p: Palette, labels: boolean): 
         'interpolate',
         ['linear'],
         ['zoom'],
-        4, ['*', 0.3, size],
-        8, ['*', 0.52, size],
-        12, ['*', 0.74, size],
-        16, size,
+        4, ['*', 0.32, size],
+        8, ['*', 0.62, size],
+        12, ['*', 0.86, size],
+        16, ['*', 1.15, size],
       ],
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,

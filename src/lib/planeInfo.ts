@@ -1,30 +1,19 @@
 import { airlineOf } from './airlines.ts';
 import type { Plane } from './planes.ts';
+import { planeSilhouette } from './silhouettes.ts';
 import type { Units } from './units.ts';
 
 /** How an aircraft is named and described, on the map, in lists and in its panel. */
 
-/** The jet the map draws, nose up in a 40×40 box, for the legend and panels. */
-export const PLANE_PATH =
-  'M20 4.5c.8 0 1.5.7 1.5 1.5v8.7L35 23v2.6l-13.5-3.6v7.4l5 3.8v2l-6.5-1.6-6.5 1.6v-2l5-3.8v-7.4L5 25.6V23l13.5-8.3V6c0-.8.7-1.5 1.5-1.5Z';
-
-/** The silhouette the map draws: an airliner, a light aircraft, a helicopter. */
+/** Broadly what it is, for telling who is flying it and where it can land. */
 export type PlaneShape = 'jet' | 'light' | 'heli';
 
-/** ICAO type designators of common light aircraft, for feeds that omit the category. */
-const LIGHT_TYPES = /^(C1\d\d|C2\d\d|C3\d\d|P28|P32|PA\d|SR2\d|BE\d|M20|DA[24]\d|RV\d|AA5|G1\d\d|CH\d|TBM|PC12|AT\d|C77R)/;
-/** And of helicopters. */
-const ROTOR_TYPES = /^(EC\d|AS\d|H\d\d|R22|R44|R66|B06|B407|B412|B429|A109|A119|A139|S76|MD\d|EN28|BK17|UH\d|CH47|V22)/;
-
 export function planeShape(plane: Pick<Plane, 'category' | 'typeCode'>): PlaneShape {
-  const category = plane.category ?? '';
-  if (category === 'A7') return 'heli';
-  // A1 light, B1 glider, B4 ultralight, B6 drone.
-  if (/^(A1|B1|B4|B6)$/.test(category)) return 'light';
-  const type = plane.typeCode?.toUpperCase() ?? '';
-  if (ROTOR_TYPES.test(type)) return 'heli';
-  if (!category && LIGHT_TYPES.test(type)) return 'light';
-  return 'jet';
+  const silhouette = planeSilhouette(plane);
+  if (silhouette === 'heli') return 'heli';
+  // A1 light, B1 glider, B2 balloon, B4 ultralight, B6 drone.
+  if (/^(A1|B[1246])$/.test(plane.category ?? '')) return 'light';
+  return /^(light|twin|glider|balloon)$/.test(silhouette) ? 'light' : 'jet';
 }
 
 /** What an aircraft is up there for, for the filters. */

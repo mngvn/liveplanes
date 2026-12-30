@@ -7,10 +7,10 @@ import { Legend } from './components/Legend.tsx';
 import { OverheadTab } from './components/OverheadTab.tsx';
 import { PlanePanel } from './components/PlanePanel.tsx';
 import { Settings } from './components/Settings.tsx';
-import { GROUND_FROM_ZOOM } from './components/skyLayers.ts';
+import { GROUND_FROM_ZOOM, RUNWAYS_FROM_ZOOM } from './components/skyLayers.ts';
 import { SkyMap, type SkyMapHandle, type View } from './components/SkyMap.tsx';
 import { WatchTab } from './components/WatchTab.tsx';
-import { useAirportField, useAirports, type Airport } from './lib/airports.ts';
+import { useAirportField, useAirports, useRunwayLines, type Airport } from './lib/airports.ts';
 import { demoDetails } from './lib/demoSky.ts';
 import { NO_FILTERS, planeFilter, type Filters } from './lib/filters.ts';
 import type { Point } from './lib/geo.ts';
@@ -83,6 +83,7 @@ export function App() {
   const theme = useTheme(center);
   const phone = useMediaQuery(PHONE_QUERY);
   const airports = useAirports();
+  const runwayLines = useRunwayLines(airports, (view?.zoom ?? 0) >= RUNWAYS_FROM_ZOOM);
   const map = useRef<SkyMapHandle>(null);
   const body = useRef<HTMLDivElement>(null);
 
@@ -249,6 +250,7 @@ export function App() {
         bound={bound}
         following={following}
         airports={airports}
+        runwayLines={runwayLines}
         airport={airport}
         field={fieldData}
         inUse={traffic?.landing ?? []}
