@@ -1,0 +1,40 @@
+# The tests run against made-up aircraft, so they need no network and do not
+# fail overnight. This asks the real services, once a week, whether they still
+# answer the way the app expects.
+name: verify-feeds
+
+on:
+  schedule:
+    # Weekly, Monday morning UTC.
+    - cron: '17 11 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Ask the relay for real aircraft
+        run: |
+          node relay/node-server.js &
+          relay=$!
+          trap 'kill $relay' EXIT
+          sleep 2
+          # Los Angeles is never empty, unlike a quiet corner at 3 am.
+          body=$(curl -sS --max-time 60 http://localhost:8787/planes/33.94/-118.41/100)
+          echo "$body" | jq -e '(.ac | length) > 0 and (.ac[0] | has("hex") and has("lat"))' > /dev/null \
+            || { echo "FAIL the relay found no aircraft: $(echo "$body" | head -c 300)"; exit 1; }
+          echo "ok   $(echo "$body" | jq '.ac | length') aircraft from $(echo "$body" | jq -r '.source')"
+
+      - name: Check routes can still be read from a browser
+        run: |
+          curl -sS -o /dev/null -D - --max-time 30 -H 'Origin: https://example.com' \
+            https://api.adsbdb.com/v0/callsign/DAL1 | grep -i '^access-control-allow-origin:' \
+            || { echo "FAIL adsbdb no longer allows browsers; routes will not load"; exit 1; }

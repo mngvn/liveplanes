@@ -1,0 +1,875 @@
+/*
+ * liveplanes styles.
+ *
+ * Map first: the map fills the window and one panel floats over it, down the
+ * left side on a desktop and along the bottom on a phone.
+ *
+ * Chrome is a ramp of greys with a slight blue cast, stepped by value rather
+ * than lifted by shadows, so that colour is left to mean something: altitude,
+ * live, and trouble. The map's layers mirror these values in lib/palette.ts.
+ */
+:root {
+  --bg: #0b0e14;
+  --surface: #10141b;
+  --surface-2: #171c25;
+  --surface-3: #1e2430;
+  --text: #edf0f5;
+  --text-muted: #98a1b2;
+  --border: #242a35;
+  --rule-strong: #3a4252;
+  --live: #3fe0a0;
+  --danger: #ff5a50;
+  --plane: #ffd60a;
+  --airport: #a9c3e6;
+  --band-0: #c98a00;
+  --band-1: #e6ae00;
+  --band-2: #ffd60a;
+  --band-3: #fff0a0;
+  --parked: #8790a2;
+  --radius: 4px;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+  /* Keep in step with PANEL_WIDTH in App.tsx. */
+  --panel-width: 384px;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #e9ecf0;
+  --surface: #f6f7f9;
+  --surface-2: #eceff3;
+  --surface-3: #e0e4ea;
+  --text: #0b0e14;
+  --text-muted: #4e5768;
+  --border: #d0d5dd;
+  --rule-strong: #a9b1be;
+  --live: #0b8f5e;
+  --danger: #c8102e;
+  --plane: #8f6500;
+  --airport: #2a5288;
+  --band-0: #b07f00;
+  --band-1: #8f6500;
+  --band-2: #6e4c00;
+  --band-3: #4a3200;
+  --parked: #6b7486;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+  /* Numbers that tick keep their width, so nothing shuffles as they change. */
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+fieldset {
+  border: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.app {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* MapLibre's stylesheet makes its container `relative`, and loads after. */
+.app > .map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Colours by altitude, wherever an aircraft is drawn outside the map. */
+.band-0 { color: var(--band-0); }
+.band-1 { color: var(--band-1); }
+.band-2 { color: var(--band-2); }
+.band-3 { color: var(--band-3); }
+.band-4 { color: var(--parked); }
+.band-5 { color: var(--danger); }
+
+/* --- The panel ----------------------------------------------------------- */
+
+.panel {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 3;
+  width: var(--panel-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.is-folded .panel {
+  transform: translateX(-100%);
+}
+
+.panel__fold {
+  position: absolute;
+  top: 14px;
+  right: -33px;
+  width: 32px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.is-folded .panel__fold svg {
+  transform: rotate(180deg);
+}
+
+.panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 8px;
+}
+
+.panel__head h1 {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.status__dot.is-live { background: var(--live); }
+.status__dot.is-error { background: var(--danger); }
+
+.status__demo {
+  padding: 1px 6px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  font-size: 12px;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  padding: 9px 2px 10px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tab:hover { color: var(--text); }
+
+.tab[aria-current] {
+  color: var(--text);
+  border-bottom-color: var(--plane);
+}
+
+.panel__body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px calc(20px + env(safe-area-inset-bottom));
+}
+
+.back {
+  display: block;
+  margin: -4px 0 10px;
+}
+
+/* --- Pieces --------------------------------------------------------------- */
+
+.quiet {
+  margin: 8px 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.credit {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.danger { color: var(--danger); }
+
+.link {
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:hover { color: var(--text); }
+
+.back { text-decoration: none; }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.chip:hover:not(:disabled) { border-color: var(--rule-strong); }
+.chip:disabled { opacity: 0.55; cursor: default; }
+
+.chip[aria-pressed='true'] {
+  background: var(--surface-3);
+  border-color: var(--rule-strong);
+}
+
+/* A filter that is off is struck through as well as dimmed. */
+[role='group'] > .chip[aria-pressed='false'] { color: var(--text-muted); text-decoration: line-through; }
+
+.chip--wide {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.chip__count,
+.count {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  /* Under 16px, an iPhone zooms the page to the box. */
+  font-size: 16px;
+}
+
+.search input::placeholder {
+  font-size: 14.5px;
+  color: var(--text-muted);
+}
+
+.list-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 6px;
+}
+
+.list-head h2 {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.select select {
+  padding: 4px 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13.5px;
+}
+
+.rows { margin: 0 -8px; }
+
+.row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+button.row:hover { background: var(--surface-2); }
+
+.row__icon { flex: none; display: grid; }
+
+.row__main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.row__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.row__note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.row__aside {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  font-size: 14px;
+}
+
+.row__code {
+  flex: none;
+  width: 50px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--airport);
+}
+
+.row__code.size-0 { color: var(--text-muted); }
+
+.rows--alarm {
+  margin: 0 0 4px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+}
+
+.alarm {
+  margin: 10px 0;
+  padding: 9px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  font-size: 14px;
+}
+
+.alarm--note {
+  border-color: var(--rule-strong);
+  background: var(--surface-2);
+}
+
+.alarm p { margin-top: 10px; }
+
+/* --- An aircraft or an airport --------------------------------------------- */
+
+.detail__head h2 {
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.detail__head p {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.detail__code { color: var(--airport); }
+
+.detail section,
+.detail__link { margin-top: 20px; }
+
+.detail h3 {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.route {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 14px;
+}
+
+.route__end {
+  display: grid;
+  max-width: 96px;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: left;
+}
+
+.route__end:last-child { text-align: right; }
+.route__end:hover span { text-decoration: underline; }
+
+.route__end b {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.route__end span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.route__track {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  background: var(--rule-strong);
+}
+
+.route__flown {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--plane);
+}
+
+.route__plane {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  padding: 0 2px;
+  background: var(--surface);
+  color: var(--plane);
+  transform: translate(-50%, -50%);
+}
+
+.detail .where { margin-top: 12px; }
+.where__now { font-size: 16px; font-weight: 600; }
+.where__bound { margin-top: 2px; font-size: 14px; color: var(--text-muted); }
+
+.gauges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.detail__head + .gauges { margin-top: 14px; }
+
+.gauges > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+.gauges > div {
+  padding: 8px 11px;
+  background: var(--surface);
+}
+
+.gauges dt { font-size: 12.5px; color: var(--text-muted); }
+.gauges dd { font-size: 16px; font-weight: 600; }
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  font-size: 14px;
+}
+
+.facts__pair { display: contents; }
+.facts dt { color: var(--text-muted); }
+
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 210px;
+  margin-bottom: 12px;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 7px 8px 7px 0;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table tr:first-child > * { border-top: 0; padding-top: 0; }
+.table th { white-space: nowrap; }
+.table small { display: block; font-size: 12.5px; color: var(--text-muted); }
+
+/* --- The altitude chart ----------------------------------------------------- */
+
+.profile__plot { position: relative; }
+
+.profile svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.profile__grid { stroke: var(--border); stroke-width: 1; }
+.profile__tick { font-size: 11px; fill: var(--text-muted); }
+.profile__area { fill: var(--plane); opacity: 0.1; }
+.profile__line { fill: none; stroke: var(--plane); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.profile__dot { fill: var(--plane); stroke: var(--surface); stroke-width: 2; }
+.profile__cross { stroke: var(--rule-strong); stroke-width: 1; }
+.profile__end { font-size: 12.5px; font-weight: 600; fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+
+.profile__tip {
+  position: absolute;
+  top: 6px;
+  display: grid;
+  padding: 6px 9px;
+  background: var(--surface-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  font-size: 12.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.profile__tip span { color: var(--text-muted); }
+
+.profile__table { margin-top: 6px; font-size: 13px; color: var(--text-muted); }
+.profile__table summary { width: max-content; cursor: pointer; }
+.profile__table table { width: 100%; margin-top: 6px; border-collapse: collapse; color: var(--text); }
+.profile__table th { font-weight: 500; color: var(--text-muted); }
+.profile__table th,
+.profile__table td { padding: 3px 8px 3px 0; text-align: left; border-top: 1px solid var(--border); }
+
+/* --- The sky chart ----------------------------------------------------------- */
+
+.dome {
+  display: block;
+  width: 100%;
+  max-width: 330px;
+  margin: 4px auto;
+}
+
+.dome__ring { fill: none; stroke: var(--border); stroke-width: 1; }
+.dome__ring:first-child { fill: var(--bg); stroke: var(--rule-strong); }
+.dome__degree { font-size: 10px; fill: var(--text-muted); }
+.dome__compass { font-size: 13px; font-weight: 700; fill: var(--text); }
+.dome__plane { cursor: pointer; }
+
+/* --- Over the map ------------------------------------------------------------- */
+
+.map-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.settings {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+  z-index: 4;
+}
+
+.settings__menu {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  width: 280px;
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+}
+
+.choice legend { margin-bottom: 6px; font-size: 13px; color: var(--text-muted); }
+
+.choice__options {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+}
+
+.choice span {
+  display: block;
+  padding: 7px 4px;
+  background: var(--surface);
+  font-size: 12.5px;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.choice input:checked + span { background: var(--text); color: var(--bg); font-weight: 600; }
+.choice input:focus-visible + span { outline: 2px solid var(--text); outline-offset: -4px; }
+.choice input:checked:focus-visible + span { outline-color: var(--bg); }
+
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+
+.legend {
+  position: absolute;
+  left: calc(var(--panel-width) + 12px);
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: 2px 8px 2px 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 12.5px;
+}
+
+.is-folded .legend { left: 12px; }
+
+.legend__band {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 7px;
+  background: none;
+  border: 0;
+  white-space: nowrap;
+}
+
+.legend__swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.legend__band[aria-pressed='false'] { color: var(--text-muted); text-decoration: line-through; }
+.legend__band[aria-pressed='false'] .legend__swatch { opacity: 0.3; }
+.legend__unit { color: var(--text-muted); }
+
+.hint {
+  position: absolute;
+  top: 14px;
+  left: calc(var(--panel-width) + 48px);
+  right: 64px;
+  z-index: 1;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.is-folded .hint { left: 48px; }
+
+/* MapLibre's own controls, in the same clothes. */
+.maplibregl-ctrl-group:not(:empty) {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+
+.maplibregl-ctrl-group button { width: 38px; height: 38px; }
+.maplibregl-ctrl-group button + button { border-top-color: var(--border); }
+
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.maplibregl-ctrl-attrib a { color: var(--text-muted); }
+
+:root:not([data-theme='light']) .maplibregl-ctrl-icon,
+:root:not([data-theme='light']) .maplibregl-ctrl-attrib-button {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.boot-error {
+  max-width: 34em;
+  margin: 15vh auto 0;
+  padding: 0 24px;
+}
+
+.boot-error p { margin: 12px 0; }
+
+/* --- A phone ------------------------------------------------------------------ */
+
+/* Keep in step with PHONE_QUERY in lib/mediaQuery.ts. */
+@media (max-width: 720px) {
+  .panel {
+    /* Keep in step with PHONE_SHEET and PHONE_PEEK in App.tsx. */
+    inset: auto 0 0 0;
+    width: auto;
+    height: 52%;
+    border-right: 0;
+    border-top: 1px solid var(--border);
+    /* Not only for looks. A solid strip right across the bottom of the map
+       made Chromium without a GPU drop the map altogether at 1x density;
+       corners that let the map through keep it drawn. */
+    border-radius: 14px 14px 0 0;
+  }
+
+  .is-folded .panel { transform: translateY(calc(100% - 104px)); }
+
+  /* The handle runs along the top edge, where a thumb expects one. */
+  .panel__fold {
+    position: static;
+    flex: none;
+    width: 100%;
+    height: 24px;
+    background: none;
+    border: 0;
+  }
+
+  .panel__fold svg { transform: rotate(-90deg); }
+  .is-folded .panel__fold svg { transform: rotate(90deg); }
+
+  .panel__head { padding: 0 16px 4px; }
+  .panel__head h1 { font-size: 18px; }
+  .tab { padding: 8px 2px 9px; }
+
+  .legend,
+  .is-folded .legend {
+    top: calc(12px + env(safe-area-inset-top));
+    bottom: auto;
+    left: 10px;
+    padding-right: 6px;
+    font-size: 11.5px;
+  }
+
+  .legend__band { gap: 4px; min-height: 36px; padding: 0 5px; }
+
+  .hint,
+  .is-folded .hint {
+    top: calc(62px + env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    font-size: 12.5px;
+  }
+
+  .maplibregl-ctrl-bottom-right { bottom: 52%; }
+  .is-folded .maplibregl-ctrl-bottom-right { bottom: 104px; }
+
+  /* Pinching is quicker than reaching for a button. */
+  .maplibregl-ctrl-group { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel { transition: none; }
+}
