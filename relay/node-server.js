@@ -29,7 +29,7 @@ const env = { ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS ?? '' };
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 const serveApp = existsSync(join(DIST, 'index.html'));
-const RELAYED = /^\/(planes|find|emergencies)(\/|\?|$)/;
+const RELAYED = /^\/(planes|find|emergencies|weather)(\/|\?|$)/;
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript',

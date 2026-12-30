@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Ask the relay for real aircraft
+      - name: Ask the relay for real aircraft and weather
         run: |
           node relay/node-server.js &
           relay=$!
@@ -32,6 +32,10 @@ jobs:
           echo "$body" | jq -e '(.ac | length) > 0 and (.ac[0] | has("hex") and has("lat"))' > /dev/null \
             || { echo "FAIL the relay found no aircraft: $(echo "$body" | head -c 300)"; exit 1; }
           echo "ok   $(echo "$body" | jq '.ac | length') aircraft from $(echo "$body" | jq -r '.source')"
+          weather=$(curl -sS --max-time 30 http://localhost:8787/weather/KLAX)
+          echo "$weather" | jq -e '.report.rawOb | length > 0' > /dev/null \
+            || { echo "FAIL no airport weather: $(echo "$weather" | head -c 300)"; exit 1; }
+          echo "ok   $(echo "$weather" | jq -r '.report.rawOb')"
 
       - name: Check routes can still be read from a browser
         run: |

@@ -216,7 +216,7 @@ function demoFeed(area: PlaneArea): PlaneFeed {
 export const canFind = (template: string): boolean => template === DEMO || relayBases(template).length > 0;
 
 /** The addresses of this project's relays in a template, without the question. */
-function relayBases(template: string): string[] {
+export function relayBases(template: string): string[] {
   return planeFeedUrls(template).flatMap((url) => {
     const base = /^(.*)\/planes\/\{lat\}\/\{lon\}\/\{radius\}$/i.exec(url)?.[1];
     return base === undefined ? [] : [base];

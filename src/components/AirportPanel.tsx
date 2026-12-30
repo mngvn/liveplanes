@@ -4,6 +4,8 @@ import { flyingTime, relativeAge } from '../lib/planeInfo.ts';
 import type { Plane } from '../lib/planes.ts';
 import type { AirportTraffic } from '../lib/traffic.ts';
 import type { Units } from '../lib/units.ts';
+import type { WeatherState } from '../lib/weather.ts';
+import { AirportWeather } from './AirportWeather.tsx';
 import { PlaneRow } from './PlaneRow.tsx';
 
 /** An airport: who is coming and going, which runways are in use, and its facts. */
@@ -11,6 +13,7 @@ export function AirportPanel({
   airport,
   field,
   traffic,
+  weather,
   units,
   lastUpdate,
   onSelect,
@@ -19,6 +22,7 @@ export function AirportPanel({
   /** Runways and frequencies, where they are known. */
   field: { field: AirportField; cycle: string } | null | 'loading';
   traffic: AirportTraffic;
+  weather: WeatherState;
   units: Units;
   lastUpdate: number | null;
   onSelect: (plane: Plane) => void;
@@ -51,6 +55,8 @@ export function AirportPanel({
           )}
         </dl>
       )}
+
+      <AirportWeather result={weather} field={known?.field ?? null} landing={landing} units={units} />
 
       <Movements title="Arriving" empty="Nobody looks to be arriving just now." count={arrivals.length}>
         {arrivals.map(({ plane, nm, minutes, runway }) => (

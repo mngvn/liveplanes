@@ -595,6 +595,33 @@ button.row:hover { background: var(--surface-2); }
 .table th { white-space: nowrap; }
 .table small { display: block; font-size: 12.5px; color: var(--text-muted); }
 
+/* --- Weather ----------------------------------------------------------------- */
+
+.weather__now {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+
+.weather__category {
+  padding: 1px 7px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+
+/* The word carries it; the edge only makes the bad ones quicker to see. */
+.weather__category.is-vfr { border-color: var(--live); }
+.weather__category.is-ifr,
+.weather__category.is-lifr { border-color: var(--danger); }
+
+.weather__runway { margin-top: 8px; font-size: 14px; }
+.weather__raw { margin-top: 10px; font-size: 13.5px; }
+.weather__raw summary { width: max-content; color: var(--text-muted); cursor: pointer; }
+.weather__raw p { margin-top: 8px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12.5px; white-space: pre-line; }
+
 /* --- The altitude chart ----------------------------------------------------- */
 
 .profile__plot { position: relative; }

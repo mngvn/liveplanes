@@ -25,6 +25,7 @@ import { PlaneTracker, type PlaneFeedStatus } from './lib/planeTracker.ts';
 import { useTheme } from './lib/theme.ts';
 import { airportTraffic } from './lib/traffic.ts';
 import { useUnits } from './lib/units.ts';
+import { useWeather } from './lib/weather.ts';
 import { useWatchList } from './lib/watchList.ts';
 
 const TABS = { flights: 'Flights', airports: 'Airports', overhead: 'Overhead', watch: 'Watch' } as const;
@@ -126,6 +127,8 @@ export function App() {
     () => (airport && airports ? airportTraffic(airport, sky, airports, fieldData) : null),
     [airport, airports, sky, fieldData],
   );
+
+  const weather = useWeather(airport?.code ?? null, template);
 
   const choosePlane = useCallback((next: Plane, fly: boolean) => {
     setSelection({ kind: 'plane', id: next.id });
@@ -327,6 +330,7 @@ export function App() {
               airport={airport}
               field={field}
               traffic={traffic}
+              weather={weather}
               units={units}
               lastUpdate={status?.lastUpdate ?? null}
               onSelect={(next) => choosePlane(next, false)}

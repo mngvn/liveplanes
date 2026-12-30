@@ -60,6 +60,21 @@ describe('the aircraft relay worker', () => {
     expect(String(fetch.mock.calls[0][0])).toMatch(/\/250$/);
   });
 
+  it('relays an airport’s weather, and says when it has none', async () => {
+    const report = { icaoId: 'KMSP', wdir: 130, wspd: 8, rawOb: 'METAR KMSP', receiptTime: 'x', qcField: 4 };
+    const fetch = vi.fn(async (url: string) =>
+      url.includes('KMSP') ? new Response(JSON.stringify([report]), { status: 200 }) : new Response(null, { status: 204 }),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const body = await (await ask('/weather/kmsp')).json();
+    expect(body.report).toMatchObject({ icaoId: 'KMSP', wdir: 130, wgst: null });
+    expect(body.report.qcField).toBeUndefined();
+    expect(await (await ask('/weather/KZZZ')).json()).toEqual({ report: null });
+    expect((await ask('/weather/KMSP,EGLL')).status).toBe(404);
+    await ask('/weather/KMSP');
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it('answers nothing else', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);

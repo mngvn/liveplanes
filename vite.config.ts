@@ -62,7 +62,7 @@ export default defineConfig({
   plugins: [react(), contentSecurityPolicy()],
   server: {
     port: 5173,
-    proxy: { '/planes': relay, '/find': relay, '/emergencies': relay },
+    proxy: { '/planes': relay, '/find': relay, '/emergencies': relay, '/weather': relay },
   },
   build: {
     sourcemap: true,

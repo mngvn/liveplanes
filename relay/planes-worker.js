@@ -3,12 +3,13 @@
  *
  * The community ADS-B feeds the map's planes come from (adsb.lol, adsb.fi)
  * publish openly with no key, but send no CORS headers, so a page on a
- * static host cannot read them. This relays three questions and adds the
- * headers:
+ * static host cannot read them. Nor does the US National Weather Service's
+ * aviation weather. This relays four questions and adds the headers:
  *
  *   /planes/{lat}/{lon}/{radius}     which aircraft are within this many nautical miles?
  *   /find/{callsign|reg|hex}/{value} where in the world is this one?
  *   /emergencies                     who, anywhere, is squawking 7500, 7600 or 7700?
+ *   /weather/{ICAO}                  what are the conditions and forecast at this airport?
  *
  * It is not an open proxy: it answers only those paths, asks only these
  * feeds, caps the radius, and rounds the centre so visitors looking at the
@@ -62,6 +63,8 @@ const FEEDS = [
   },
 ];
 
+const USER_AGENT = 'liveplanes-relay (+https://github.com/mngvn/liveplanes)';
+
 /** The least time between two requests to one feed. */
 const SPACING_MS = 1100;
 
@@ -75,6 +78,8 @@ const MAX_RADIUS_NM = 250;
 const AREA_SECONDS = 5;
 const FIND_SECONDS = 10;
 const EMERGENCY_SECONDS = 60;
+/** Airports report hourly, or when something changes. */
+const WEATHER_SECONDS = 180;
 
 /**
  * How old an answer may be and still be given when no feed will answer: its
@@ -120,6 +125,7 @@ const answers = new Map();
 const MAX_ANSWERS = 60;
 
 const AREA_PATH = /^\/planes\/(-?\d{1,2}(?:\.\d+)?)\/(-?\d{1,3}(?:\.\d+)?)\/(\d{1,3})$/;
+const WEATHER_PATH = /^\/weather\/([A-Z][A-Z0-9]{3})$/i;
 const FIND_PATH = /^\/find\/(callsign|reg|hex)\/([A-Za-z0-9-]{2,10})$/;
 
 /** The origin to allow, or null when this one is not welcome. */
@@ -207,7 +213,7 @@ async function askFeed(feed, url) {
   feed.nextAt = Date.now() + queue + SPACING_MS;
   if (queue > 0) await wait(queue);
   const upstream = await fetch(url(feed), {
-    headers: { 'user-agent': 'liveplanes-relay (+https://github.com/mngvn/liveplanes)', accept: 'application/json' },
+    headers: { 'user-agent': USER_AGENT, accept: 'application/json' },
     signal: AbortSignal.timeout(8000),
   });
   if (upstream.status === 429) feed.nextAt = Math.max(feed.nextAt, Date.now() + COOL_OFF_MS);
@@ -260,6 +266,28 @@ function emergencies() {
     const parts = [];
     for (const code of EMERGENCY_CODES) parts.push(await askFeeds((feed) => feed.squawk(code)));
     return { now: parts[parts.length - 1].now, source: parts[0].source, ac: parts.flatMap((part) => part.ac) };
+  });
+}
+
+/** What the airport panel reads from a weather report, of the thirty-odd fields sent. */
+const KEEP_WEATHER = [
+  'icaoId', 'obsTime', 'temp', 'dewp', 'wdir', 'wspd', 'wgst', 'visib', 'altim', 'wxString', 'clouds', 'vertVis', 'fltCat', 'rawOb', 'rawTaf',
+];
+
+/** The latest report (METAR) and forecast (TAF) at an airport; `report` is null where none is made. */
+function weather(icao) {
+  return shared(`weather ${icao}`, WEATHER_SECONDS, async () => {
+    const upstream = await fetch(`https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&taf=true`, {
+      headers: { 'user-agent': USER_AGENT, accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    });
+    // "No content": an airport that does not report the weather.
+    if (upstream.status === 204) return { report: null };
+    if (!upstream.ok) throw new Error(`aviationweather.gov answered ${upstream.status}`);
+    const list = await upstream.json();
+    const found = Array.isArray(list) ? list[0] : undefined;
+    if (!found) return { report: null };
+    return { report: Object.fromEntries(KEEP_WEATHER.map((key) => [key, found[key] ?? null])) };
   });
 }
 
@@ -350,6 +378,9 @@ export default {
 
     if (url.pathname === '/emergencies') return answer(emergencies(), 30);
 
+    const airport = WEATHER_PATH.exec(url.pathname);
+    if (airport) return answer(weather(airport[1].toUpperCase()), WEATHER_SECONDS);
+
     const lookup = FIND_PATH.exec(url.pathname);
     if (lookup) {
       const [, kind, value] = lookup;
@@ -359,7 +390,7 @@ export default {
 
     const match = AREA_PATH.exec(url.pathname);
     if (!match) {
-      return json({ error: 'Ask for /planes/{lat}/{lon}/{radius}, /find/{callsign|reg|hex}/{value} or /emergencies' }, 404, origin);
+      return json({ error: 'Ask for /planes/{lat}/{lon}/{radius}, /find/{callsign|reg|hex}/{value}, /emergencies or /weather/{ICAO}' }, 404, origin);
     }
     const lat = Number(match[1]);
     const lon = Number(match[2]);

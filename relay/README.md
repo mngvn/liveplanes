@@ -1,7 +1,7 @@
 # The aircraft relay
 
 adsb.lol and adsb.fi do not let web pages read them directly, so a small server
-fetches positions and passes them on. It is one file with no dependencies, and
+fetches positions, and airport weather, and passes them on. It is one file with no dependencies, and
 runs on any Node host, Deno Deploy, or a computer at home.
 
 Running liveplanes on your own machine with `npm run dev` or `npm start` already
@@ -25,7 +25,7 @@ Their addresses do not change. Copy the variable `PLANES_URL` from
 then run the **pages** workflow here. The livetrains one can be deleted.
 
 A relay still on the old code works with liveplanes, but only reaches 100
-nautical miles and cannot search worldwide or list emergencies.
+nautical miles, and has no worldwide search, emergencies or airport weather.
 
 ## Set one up on Render, free
 
@@ -80,6 +80,7 @@ public address with something like
 | `…?stream=1` | The same, sent again every 15 seconds down one connection |
 | `/find/callsign/{callsign}`, `/find/reg/{tail number}`, `/find/hex/{address}` | One aircraft, anywhere |
 | `/emergencies` | Everyone squawking 7500, 7600 or 7700 |
+| `/weather/{ICAO}` | The latest METAR and TAF at an airport |
 
 The feeds turn away anyone who asks too often, so the relay spaces out its
 requests, shares answers between visitors, and gives the last answer, marked

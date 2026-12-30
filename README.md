@@ -18,8 +18,9 @@ world, and shows every aircraft the community ADS-B networks can hear.
   altitude since you started watching, and the airframe's type, age, operator
   and photo. Follow it, watch it, or share a link to it.
 - **Airports.** Search 9,300 airports for who is arriving, who has just left,
-  who is on the ground, and which runways are in use. US airports also list
-  runways, ILS and radio frequencies.
+  who is on the ground, which runways are in use, and the weather: METAR and TAF
+  in plain words, with flight category. US airports also list runways, the wind
+  on them, ILS and radio frequencies.
 - **Overhead.** A chart of the sky above you: which way to look, how high, and
   when each aircraft passes closest.
 - **Watch.** Starred aircraft, found wherever they are, and anyone in the world
@@ -67,6 +68,7 @@ simulated sky.
 
 ```
 adsb.lol / adsb.fi  →  relay/  →  src/lib/planeTracker  →  map, lists, panels
+aviationweather.gov →  relay/  →  airport weather
 adsbdb.com (routes, airframes, photos)  →  browser
 public/data (airports, runways)         →  browser
 ```
@@ -97,5 +99,6 @@ Things worth knowing:
 | Aircraft positions | [adsb.lol](https://adsb.lol) (ODbL), [adsb.fi](https://adsb.fi) (personal, non-commercial use) |
 | Routes, airframes, photos | [adsbdb](https://www.adsbdb.com), [airport-data.com](https://airport-data.com) |
 | Airports | [OurAirports](https://ourairports.com) (public domain) |
+| Airport weather | [aviationweather.gov](https://aviationweather.gov), US National Weather Service |
 | US runways and frequencies | FAA NASR |
 | Map | [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, © OpenStreetMap contributors; satellite imagery from Esri |
